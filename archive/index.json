@@ -1,21 +1,21 @@
 {
   "version": 1,
-  "updated": "",
-  "total": 0,
+  "updated": "2026-12-30",
+  "total": 12,
   "branches": [
     {
       "slug": "coding-agents",
       "title": "Агенты для кода",
       "about": "Claude Code, Codex CLI, T3 Code, Cursor, Antigravity: что умеют и что нового.",
-      "count": 0,
-      "updated": ""
+      "count": 7,
+      "updated": "2026-12-30"
     },
     {
       "slug": "evals",
       "title": "Evals",
       "about": "Как проверять качество агентов и промптов.",
-      "count": 0,
-      "updated": ""
+      "count": 5,
+      "updated": "2026-12-30"
     },
     {
       "slug": "harness",
