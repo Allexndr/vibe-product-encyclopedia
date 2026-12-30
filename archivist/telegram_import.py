@@ -12,7 +12,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 
 import privacy
 
@@ -22,10 +22,12 @@ PRIVATE_WORDS = re.compile(
     r"(?i)\b(?:паспорт|удостоверени|иин\b|бин\b|парол|password|договор|суд\b|суда\b|иск\b|юрист|адвокат|"
     r"увол|зарплат|оклад|долг|реквизит|расписк|диагноз|анализ\w* крови|мама|папа|жена\b|муж\b)")
 PRIVATE_HOSTS = re.compile(
-    r"(?i)(^|\.)(docs\.google\.com|drive\.google\.com|meet\.google\.com|zoom\.us|wa\.me|localhost|"
-    r"dropbox\.com|disk\.yandex\.\w+|icloud\.com|kaspi\.kz)$")
-SECRET_PARAMS = re.compile(r"(?i)^(token|key|apikey|api_key|sig|signature|password|pass|auth|session|code)$")
-TRACKING = re.compile(r"(?i)^(utm_\w+|fbclid|gclid|igsh|igshid|si|xmt|slof)$")
+    r"(?i)(^|\.)(docs\.google\.com|drive\.google\.com|meet\.google\.com|forms\.gle|zoom\.us|wa\.me|whatsapp\.com|"
+    r"localhost|local|dropbox\.com|disk\.yandex\.\w+|icloud\.com|kaspi\.kz|hooks\.slack\.com|notion\.so|notion\.site)$")
+SECRET_PARAMS = re.compile(
+    r"(?i)(token|key|secret|sig|signature|passw|auth|session|credential|^code$|^email$|^phone$|^invite|^pass$)")
+KEEP_PARAMS = {"v", "list", "id"}
+PERSON_ENTITIES = {"mention_name", "phone", "email", "bank_card"}
 TECH = re.compile(
     r"(?i)(агент|промпт|нейросет|оркестрац|харнес|harness|\bllm\b|\bmcp\b|\bskill|eval|claude|codex|cursor|"
     r"\bgpt\b|gemini|модел|репозитор|github|деплой|фреймворк|архитектур|вайбкод|vibe)")
@@ -34,18 +36,19 @@ TECH = re.compile(
 def clean_url(url: str) -> str | None:
     if not re.match(r"(?i)^https?://", url):
         url = "https://" + url
-    parts = urlsplit(url.strip())
-    host = (parts.hostname or "").lower()
-    if not host or "." not in host and host != "localhost":
+    try:
+        parts = urlsplit(url.strip())
+        host = (parts.hostname or "").lower().rstrip(".")
+    except ValueError:
         return None
-    if PRIVATE_HOSTS.search(host) or parts.username or re.match(r"^\d+(\.\d+){3}$", host):
+    if "." not in host or PRIVATE_HOSTS.search(host) or parts.username or re.match(r"^\d+(\.\d+){3}$", host):
         return None
     if host in ("t.me", "telegram.me") and re.match(r"^/(\+|joinchat|c/)", parts.path):
         return None
     query = parse_qsl(parts.query, keep_blank_values=True)
-    if any(SECRET_PARAMS.match(k) for k, _ in query):
+    if any(SECRET_PARAMS.search(k) for k, _ in query) or privacy.findings(unquote(url)):
         return None
-    query = [(k, v) for k, v in query if not TRACKING.match(k)]
+    query = [(k, v) for k, v in query if k in KEEP_PARAMS]
     return urlunsplit(("https", parts.netloc, parts.path, urlencode(query), ""))
 
 
@@ -71,7 +74,8 @@ def extract(data: dict) -> tuple[list[dict], dict]:
         for link in links:
             note = note.replace(link, " ")
         note = " ".join(note.split())
-        if privacy.findings(note) or PRIVATE_WORDS.search(note):
+        kinds = {e.get("type") for e in m.get("text_entities") or []}
+        if privacy.findings(note) or PRIVATE_WORDS.search(note) or kinds & PERSON_ENTITIES:
             stats["private"] += 1
             continue
         urls = list(dict.fromkeys(u for u in map(clean_url, links) if u))
@@ -114,7 +118,11 @@ def newest_export() -> Path | None:
     downloads = Path.home() / "Downloads"
     found = [p for pattern in ("ChatExport*/result.json", "*/ChatExport*/result.json")
              for p in downloads.glob(pattern)]
-    return max(found, key=lambda p: p.stat().st_mtime, default=None)
+    for path in sorted(found, key=lambda p: p.stat().st_mtime, reverse=True):
+        # A later export of another chat must not hide the Saved Messages one.
+        if '"saved_messages"' in path.read_text(encoding="utf-8", errors="ignore")[:2000]:
+            return path
+    return None
 
 
 def main(argv: list[str]) -> int:

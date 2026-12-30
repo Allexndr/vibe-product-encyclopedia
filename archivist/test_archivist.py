@@ -47,6 +47,21 @@ class PrivacyTests(unittest.TestCase):
         self.assertEqual(privacy.findings(text), [])
 
 
+    def test_review_findings_are_detected(self):
+        glued = [f"ИИН {ID_NUMBER}.", f"iin={ID_NUMBER}", "411111" + "1111111111", "+7 916 " + "123-45-67",
+                 "+1 415 " + "555 2671", "7701" + "1234567", "sk_" + "live_" + "a" * 24, "hf_" + "a" * 30,
+                 "gl" + "pat-" + "a" * 20, "eyJ" + "a" * 20 + ".eyJ" + "b" * 20 + "." + "c" * 20]
+        for text in glued:
+            self.assertTrue(privacy.findings(text), text)
+
+    def test_review_false_positives_are_clean(self):
+        for text in ("https://example.org/task-decomposition-for-agents",
+                     "https://example.org/risk-assessment-for-llm-agents",
+                     "git" + "@github.com:org/repo.git", "icon" + "@2x.png",
+                     "2023 2024 2025 2026", "200000000000 токенов"):
+            self.assertEqual(privacy.findings(text), [], text)
+
+
 class CheckTests(unittest.TestCase):
     def run_check(self, entries):
         with tempfile.TemporaryDirectory() as tmp:
@@ -67,6 +82,31 @@ class CheckTests(unittest.TestCase):
 
     def test_personal_data_fails(self):
         self.assertTrue(self.run_check([entry(summary=f"Звонить {PHONE}")]))
+
+    def test_injection_fails(self):
+        for bad in (entry(title="x\n\n## Fake"), entry(summary="<img src=https://evil.example/p.png>"),
+                    entry(sources=[{"label": "a](https://evil.example) [b", "url": "https://example.org/"}]),
+                    entry(sources=[{"label": "a", "url": "https://example.org/) [c](javascript:x"}]),
+                    entry(sources=[{"label": "a", "url": "https://"}]), entry(id="evals-first-set\n")):
+            self.assertTrue(self.run_check([bad]), bad)
+
+    def test_url_with_parentheses_is_encoded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(Path(tmp), [entry(sources=[{"label": "W", "url": "https://example.org/a_(b)"}])])
+            self.assertEqual(check.problems(Path(tmp)), [])
+            self.assertIn("a_%28b%29", (Path(tmp) / "archive" / "evals.md").read_text())
+
+    def test_orphan_file_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(Path(tmp), [entry()])
+            (Path(tmp) / "archive" / "old.md").write_text("x")
+            self.assertTrue(check.problems(Path(tmp)))
+
+    def test_finder_file_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(Path(tmp), [entry()])
+            (Path(tmp) / "archive" / ".DS_Store").write_bytes(b"\x00\xff\xfe")
+            self.assertEqual(check.problems(Path(tmp)), [])
 
     def test_stale_index_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -103,6 +143,25 @@ class ImportTests(unittest.TestCase):
                 "https://example.org/f?token=abc", "http://localhost:3000/x"]
         items, _ = tg.extract(export([message(1, "see ", urls)]))
         self.assertEqual(items, [])
+
+    def test_skips_more_private_links(self):
+        urls = ["https://api.whatsapp.com/send?phone=" + "7701" + "1234567", "https://chat.whatsapp.com/AbCd",
+                "https://example.org/?email=a%40b.org", "https://example.org/?access_token=x",
+                "https://s3.example.org/f?X-Amz-Signature=x", "https://hooks.slack.com/services/T/B/x",
+                "https://www.notion.so/My-page-abc", "https://docs.google.com./d/1", "http://[oops"]
+        for url in urls:
+            items, _ = tg.extract(export([message(1, "see ", [url])]))
+            self.assertEqual(items, [], url)
+
+    def test_drops_unknown_query_parameters(self):
+        items, _ = tg.extract(export([message(1, "a ", ["https://youtube.com/watch?v=abc&ref_src=me"])]))
+        self.assertEqual(items[0]["links"], ["https://youtube.com/watch?v=abc"])
+
+    def test_skips_messages_that_mention_a_person(self):
+        data = export([message(1, "agent evals ", ["https://example.org/a"])])
+        data["messages"][0]["text_entities"].append({"type": "mention_name", "text": "Иван", "user_id": 5})
+        items, stats = tg.extract(data)
+        self.assertEqual((items, stats["private"]), ([], 1))
 
     def test_never_keeps_sender_names(self):
         data = export([message(1, "agent evals ", ["https://example.org/a"], forwarded_from="Иван П")])

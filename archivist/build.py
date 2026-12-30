@@ -9,6 +9,10 @@ def load_branches(root: Path) -> list[dict]:
     return [json.loads(f.read_text(encoding="utf-8")) for f in files]
 
 
+def safe_url(url: str) -> str:
+    return url.replace("(", "%28").replace(")", "%29")
+
+
 def render(root: Path) -> dict[Path, str]:
     branches = load_branches(root)
     rows = []
@@ -35,7 +39,7 @@ def render(root: Path) -> dict[Path, str]:
             page += [f"## {e.get('title', '')}{old}", "", f"*{e.get('date', '')}*", "", e.get("summary", ""), ""]
             if e.get("how"):
                 page += [f"**Как применить:** {e['how']}", ""]
-            page += [f"- [{s.get('label', '')}]({s.get('url', '')})" for s in e.get("sources", [])]
+            page += [f"- [{s.get('label', '')}]({safe_url(s.get('url', ''))})" for s in e.get("sources", [])]
             page.append("")
         out[root / "archive" / f"{b['slug']}.md"] = "\n".join(page).rstrip() + "\n"
     return out
