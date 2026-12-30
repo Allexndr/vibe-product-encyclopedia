@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "updated": "",
+  "total": 0,
+  "branches": [
+    {
+      "slug": "coding-agents",
+      "title": "Агенты для кода",
+      "about": "Claude Code, Codex CLI, T3 Code, Cursor, Antigravity: что умеют и что нового.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "evals",
+      "title": "Evals",
+      "about": "Как проверять качество агентов и промптов.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "harness",
+      "title": "Харнес",
+      "about": "Обвязка вокруг модели: инструменты, контекст, права, проверки, циклы.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "knowledge-base",
+      "title": "База знаний для агентов",
+      "about": "AGENTS.md, CLAUDE.md, память, поиск по документам, RAG.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "llm-basics",
+      "title": "Основы LLM",
+      "about": "Токены, контекст, выборка, дообучение: что нужно знать разработчику.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "local-models",
+      "title": "Локальные модели",
+      "about": "Модели на своём железе под управлением фронтирных.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "mcp-tools",
+      "title": "MCP и инструменты",
+      "about": "Серверы, протоколы, скиллы и как их подключать.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "orchestration",
+      "title": "Оркестрация агентов",
+      "about": "Роли, параллельные сессии, goals, паттерн go/no-go, передача задач.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "prompting",
+      "title": "Промпты",
+      "about": "Официальные гайды OpenAI, Anthropic, Google и то, что из них следует.",
+      "count": 0,
+      "updated": ""
+    },
+    {
+      "slug": "security",
+      "title": "Безопасность агентов",
+      "about": "Инъекции в промпты, права, секреты, песочницы.",
+      "count": 0,
+      "updated": ""
+    }
+  ]
+}
