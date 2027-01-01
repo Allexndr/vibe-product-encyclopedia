@@ -2,5 +2,90 @@
   "slug": "llm-basics",
   "title": "Основы LLM",
   "about": "Токены, контекст, выборка, дообучение: что нужно знать разработчику.",
-  "entries": []
+  "entries": [
+    {
+      "id": "llm-context-window-counts-everything",
+      "date": "2027-01-01",
+      "title": "В окно контекста входит всё, включая ответ модели и размышления",
+      "summary": "Системный промпт, все сообщения, результаты инструментов, картинки, документы и описания инструментов занимают окно; ответ вместе с thinking тоже. По документации Claude, с ростом числа токенов точность и вспоминание падают (context rot), поэтому большое окно не повод класть туда всё.",
+      "how": "Смотрите поле usage в ответе. При включённом кешировании складывайте input_tokens, cache_read_input_tokens и cache_creation_input_tokens: все три занимают окно.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Claude Docs: Context windows",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/context-windows"
+        }
+      ]
+    },
+    {
+      "id": "llm-tokenizer-changes-between-models",
+      "date": "2027-01-01",
+      "title": "Число токенов зависит от модели: после смены модели считайте заново",
+      "summary": "Claude 4.7 и новее используют новый токенизатор: тот же текст даёт примерно на 30% больше токенов, чем на более ранних моделях, точная цифра зависит от содержимого. Подсчёт токенов в API бесплатный, но с отдельным лимитом запросов в минуту, и это оценка, а не точное значение.",
+      "how": "Перед переездом прогоните реальные промпты через token counting с ID новой модели и по этим числам пересчитайте бюджет и max_tokens.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Claude Docs: Token counting",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/token-counting"
+        }
+      ]
+    },
+    {
+      "id": "llm-claude-cache-prefix-rules",
+      "date": "2027-01-01",
+      "title": "Кеш промпта Claude: стабильное в начало, изменчивое в конец",
+      "summary": "Кешируется префикс в порядке tools, system, messages. По умолчанию запись живёт 5 минут, считая от начала запроса; чтение стоит 0.1 цены входа (у части моделей меньше), запись на 5 минут 1.25, на час 2. Промпт короче минимума модели молча не кешируется: для Opus 5.6 и Sonnet 5.6 это 512 токенов, для Haiku 4.5 4096.",
+      "how": "Не ставьте дату или ID запроса перед точкой кеша. Проверяйте usage: если cache_creation_input_tokens и cache_read_input_tokens оба 0, кеш не сработал.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Claude Docs: Prompt caching",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        }
+      ]
+    },
+    {
+      "id": "llm-openai-cache-gpt-5-6",
+      "date": "2027-01-01",
+      "title": "Кеш промпта OpenAI: от 1024 токенов, запись платная начиная с GPT-5.6",
+      "summary": "Повторно используется только полностью совпавший префикс. Для GPT-5.6 и новее минимум 1024 токена, запись стоит 1.25 обычной цены входа при жизни 30 минут, чтение 0.1 на большинстве этих моделей и 0.05 у части моделей GPT-6.x. Точки кеша можно задавать явно, до четырёх записей на запрос.",
+      "how": "Держите инструкции и описания инструментов в начале и без изменений, новые данные дописывайте в конец.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "OpenAI: Prompt caching",
+          "url": "https://developers.openai.com/api/docs/guides/prompt-caching"
+        }
+      ]
+    },
+    {
+      "id": "llm-effort-is-not-a-token-limit",
+      "date": "2027-01-01",
+      "title": "effort меняет глубину размышлений, но не ограничивает расход: лимит задаёт max_tokens",
+      "summary": "В API Claude effort это поведенческий сигнал, а не бюджет. Для Opus 5.6, Opus 5.5, Sonnet 5.6 и Haiku 5.5 по умолчанию medium, для остальных моделей с effort high. max_tokens жёстко ограничивает весь вывод: размышления и текст ответа.",
+      "how": "Задавайте effort явно, прогоняйте несколько уровней на своих задачах и после смены модели проверяйте заново. Длину ответа меняйте промптом.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Claude Docs: Effort",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/effort"
+        }
+      ]
+    },
+    {
+      "id": "llm-reasoning-tokens-can-eat-answer",
+      "date": "2027-01-01",
+      "title": "Рассуждения могут съесть весь лимит, и ответа не будет, а счёт будет",
+      "summary": "У reasoning-моделей OpenAI токены рассуждений не видны, но занимают окно и оплачиваются. Их бывает от нескольких сотен до десятков тысяч. Если упереться в max_output_tokens или окно, придёт status incomplete, возможно без видимого текста.",
+      "how": "Обрабатывайте status incomplete в коде. На старте OpenAI советует оставлять не меньше 25 000 токенов на рассуждения и ответ, потом уточнять по usage.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "OpenAI: Reasoning models",
+          "url": "https://developers.openai.com/api/docs/guides/reasoning"
+        }
+      ]
+    }
+  ]
 }

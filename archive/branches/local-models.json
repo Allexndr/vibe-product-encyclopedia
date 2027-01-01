@@ -2,5 +2,98 @@
   "slug": "local-models",
   "title": "Локальные модели",
   "about": "Модели на своём железе под управлением фронтирных.",
-  "entries": []
+  "entries": [
+    {
+      "id": "local-ollama-default-context-too-small",
+      "date": "2027-01-01",
+      "title": "Ollama по умолчанию даёт 4k контекста при памяти видеокарты меньше 24 ГБ",
+      "summary": "Значение по умолчанию зависит от VRAM: меньше 24 ГБ это 4k, 24-48 ГБ это 32k, от 48 ГБ 256k. Для агентов, поиска и работы с кодом документация требует не меньше 64 000 токенов. Больший контекст требует больше памяти.",
+      "how": "Запустите сервер как OLLAMA_CONTEXT_LENGTH=64000 ollama serve и проверьте ollama ps: колонка CONTEXT покажет окно, PROCESSOR покажет, не ушла ли часть модели на CPU.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Ollama: Context length",
+          "url": "https://docs.ollama.com/context-length"
+        }
+      ]
+    },
+    {
+      "id": "local-claude-code-via-ollama",
+      "date": "2027-01-01",
+      "title": "Claude Code можно подключить к локальной модели через Ollama",
+      "summary": "Ollama отдаёт Anthropic-совместимый API на localhost:11434. Быстрый путь: ollama launch claude. Вручную задаются ANTHROPIC_BASE_URL и ANTHROPIC_AUTH_TOKEN=ollama. Anthropic не поддерживает запуск Claude Code на не-Claude моделях через шлюзы, так что это на ваш риск.",
+      "how": "ANTHROPIC_AUTH_TOKEN=ollama ANTHROPIC_API_KEY=\"\" ANTHROPIC_BASE_URL=http://localhost:11434 claude --model qwen3.5, затем /status для проверки подключения.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Ollama: Claude Code",
+          "url": "https://docs.ollama.com/integrations/claude-code"
+        },
+        {
+          "label": "Claude Code Docs: LLM gateway",
+          "url": "https://code.claude.com/docs/en/llm-gateway"
+        }
+      ]
+    },
+    {
+      "id": "local-codex-oss-mode",
+      "date": "2027-01-01",
+      "title": "Codex CLI работает с локальными моделями через --oss (Ollama или LM Studio)",
+      "summary": "Флаг --oss переключает Codex на локального провайдера. Провайдер выбирается через --local-provider или oss_provider в конфиге; в codex exec без выбора будет ошибка. Свои провайдеры подключаются через wire_api = \"responses\". Ollama советует окно не меньше 64k.",
+      "how": "Добавьте oss_provider = \"ollama\" в ~/.codex/config.toml и запускайте codex --oss -m gpt-oss:120b, если модель помещается в память.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Codex: Advanced configuration",
+          "url": "https://learn.chatgpt.com/docs/config-file/config-advanced"
+        },
+        {
+          "label": "Ollama: Codex CLI",
+          "url": "https://docs.ollama.com/integrations/codex"
+        }
+      ]
+    },
+    {
+      "id": "local-lm-studio-claude-code",
+      "date": "2027-01-01",
+      "title": "LM Studio тоже принимает Claude Code: сервер на порту 1234",
+      "summary": "У LM Studio есть Anthropic-совместимый эндпоинт /v1/messages. Для Claude Code советуют модель и настройки с контекстом больше примерно 25k. Если включена обязательная авторизация, вместо заглушки нужен токен LM Studio.",
+      "how": "lms server start --port 1234, затем ANTHROPIC_BASE_URL=http://localhost:1234 ANTHROPIC_AUTH_TOKEN=lmstudio claude --model openai/gpt-oss-20b.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "LM Studio: Claude Code",
+          "url": "https://lmstudio.ai/docs/integrations/claude-code"
+        }
+      ]
+    },
+    {
+      "id": "local-ollama-disable-cloud",
+      "date": "2027-01-01",
+      "title": "Чтобы код не уходил в облако, отключите облачные функции Ollama",
+      "summary": "Кроме локальных, в Ollama есть облачные модели и веб-поиск: тогда промпты обрабатываются на стороне сервиса. Режим только локально отключает и то и другое. По умолчанию сервер слушает 127.0.0.1:11434.",
+      "how": "Задайте OLLAMA_NO_CLOUD=1 или disable_ollama_cloud: true в ~/.ollama/server.json, перезапустите и найдите в логах Ollama cloud disabled: true.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "Ollama: FAQ",
+          "url": "https://docs.ollama.com/faq"
+        }
+      ]
+    },
+    {
+      "id": "local-llama-cpp-tool-calls",
+      "date": "2027-01-01",
+      "title": "llama.cpp: вызовы инструментов требуют --jinja, а шаблон модели влияет на расход",
+      "summary": "llama-server поддерживает вызовы функций в стиле OpenAI при запуске с --jinja. Для части семейств есть родные форматы, для остальных общий обработчик (в логах Chat format: Generic), который может тратить больше токенов. Параллельные вызовы выключены по умолчанию.",
+      "how": "Запустите с --jinja, проверьте в логах формат чата; для параллельных вызовов передавайте parallel_tool_calls: true.",
+      "status": "current",
+      "sources": [
+        {
+          "label": "llama.cpp: function-calling.md",
+          "url": "https://github.com/ggml-org/llama.cpp/blob/master/docs/function-calling.md"
+        }
+      ]
+    }
+  ]
 }

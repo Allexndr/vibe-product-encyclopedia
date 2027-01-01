@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-31",
-  "total": 24,
+  "updated": "2027-01-01",
+  "total": 36,
   "branches": [
     {
       "slug": "coding-agents",
@@ -35,15 +35,15 @@
       "slug": "llm-basics",
       "title": "Основы LLM",
       "about": "Токены, контекст, выборка, дообучение: что нужно знать разработчику.",
-      "count": 0,
-      "updated": ""
+      "count": 6,
+      "updated": "2027-01-01"
     },
     {
       "slug": "local-models",
       "title": "Локальные модели",
       "about": "Модели на своём железе под управлением фронтирных.",
-      "count": 0,
-      "updated": ""
+      "count": 6,
+      "updated": "2027-01-01"
     },
     {
       "slug": "mcp-tools",
